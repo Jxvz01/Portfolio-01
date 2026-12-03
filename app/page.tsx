@@ -1,286 +1,357 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/dist/ScrollTrigger';
-import PretextHeading from '@/components/PretextHeading';
+import useReducedMotion from '@/hooks/useReducedMotion';
+import CinematicIntro from '@/components/CinematicIntro';
+import MarqueeStrip from '@/components/MarqueeStrip';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
 }
 
+/* ─── Data Types ─────────────────────────────────────────── */
+
+interface HomeProject {
+  slug: string;
+  title: string;
+  shortDesc: string;
+  image: string;
+  imageAlt: string;
+}
+
+interface DomainItem {
+  label: string;
+  text: string;
+}
+
+/* ─── Data ───────────────────────────────────────────────── */
+
+const HOME_PROJECTS: HomeProject[] = [
+  {
+    slug: 'anonymous-reporting',
+    title: 'ANONYMOUS REPORTING PLATFORM',
+    shortDesc: 'Zero-knowledge whistleblower infrastructure. Built on Next.js + Supabase.',
+    image: '/anonymous-reporting.png',
+    imageAlt: 'Anonymous Reporting Platform — secure whistleblower system',
+  },
+  {
+    slug: 'underrated-mysore',
+    title: 'UNDERRATED MYSORE',
+    shortDesc: 'Interactive map of hidden Mysore. React + Leaflet + local knowledge.',
+    image: '/underrated-mysore.png',
+    imageAlt: 'Underrated Mysore — curated city exploration platform',
+  },
+];
+
+const DOMAINS: DomainItem[] = [
+  { label: '01', text: 'Privacy-First Systems' },
+  { label: '02', text: 'Applied AI Products' },
+  { label: '03', text: 'Civic & Cultural Technology' },
+  { label: '04', text: 'Rapid Prototyping' },
+  { label: '05', text: 'System Design' },
+];
+
+/* ─── sessionStorage helper ──────────────────────────────── */
+
+function getIntroSeen(): boolean {
+  try {
+    return sessionStorage.getItem('intro_seen') === 'true';
+  } catch {
+    return true;
+  }
+}
+
+/* ─── Component ──────────────────────────────────────────── */
+
 export default function Home() {
-  const heroRef = useRef(null);
-  const imageRef = useRef(null);
-  const textRef = useRef(null);
+  const reducedMotion = useReducedMotion();
+  const [showIntro, setShowIntro] = useState(false);
 
+  /* Determine on the client whether to show intro (avoids SSR mismatch) */
   useEffect(() => {
-    // 1. Mandatory Entry Animations
-    gsap.fromTo('.hero-text-item', 
-      { opacity: 0, y: 30 }, 
-      { opacity: 1, y: 0, duration: 1.2, ease: 'power3.out', stagger: 0.25 }
-    );
-    
-    // 2. TRUE PARALLAX SYSTEM
-    gsap.to(".hero-image", {
-      y: 20,
-      ease: "none",
-      scrollTrigger: {
-        trigger: ".hero",
-        start: "top top",
-        end: "bottom top",
-        scrub: true
-      }
-    });
-
-    gsap.to(".hero-text-container", {
-      y: -20,
-      ease: "none",
-      scrollTrigger: {
-        trigger: ".hero",
-        start: "top top",
-        end: "bottom top",
-        scrub: true
-      }
-    });
-
-    // 3. Background Depth Layer Movement
-    gsap.to(".depth-layer", {
-      y: 60,
-      opacity: 0.5,
-      ease: "none",
-      scrollTrigger: {
-        trigger: ".hero",
-        start: "top top",
-        end: "bottom top",
-        scrub: true
-      }
-    });
-
-    // 4. Staggered Reveal Animation System
-    const revealSections = document.querySelectorAll(".reveal-section");
-    
-    revealSections.forEach(section => {
-      const items = section.querySelectorAll(".reveal-item");
-      if (items.length > 0) {
-        gsap.fromTo(items, 
-          { opacity: 0, y: 30 },
-          { 
-            opacity: 1, 
-            y: 0, 
-            duration: 0.8, 
-            stagger: 0.15, 
-            ease: "power2.out",
-            scrollTrigger: {
-              trigger: section,
-              start: "top 95%",
-              toggleActions: "play none none none"
-            }
-          }
-        );
-      }
-    });
-
-    setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 500);
-
-  }, []);
-
-  const staticProjects = [
-    { 
-      title: 'ANONYMOUS REPORTING PLATFORM', 
-      desc: 'A secure, encrypted platform designed for whistleblower protection and institutional accountability.', 
-      color: 'var(--beige)',
-      image: '/anonymous-reporting.png'
-    },
-    { 
-      title: 'UNDERRATED MYSORE', 
-      desc: 'A curated exploration of local culture and hidden landmarks, highlighting the authentic spirit of the city.', 
-      color: 'var(--sky-blue)',
-      image: '/underrated-mysore.png'
+    if (!getIntroSeen() && !reducedMotion) {
+      setShowIntro(true);
     }
-  ];
+  }, [reducedMotion]);
+
+  const handleIntroComplete = () => {
+    setShowIntro(false);
+    document.getElementById('hero-heading')?.focus();
+  };
+
+  /* ── GSAP animations ── */
+  useEffect(() => {
+    if (reducedMotion) return;
+
+    // Hero text + metadata entrance
+    gsap.fromTo(
+      '[data-gsap="hero"]',
+      { opacity: 0, y: 30 },
+      { opacity: 1, y: 0, duration: 1.0, ease: 'power3.out', stagger: 0.2, delay: 0.1 }
+    );
+
+    // Parallax: portrait moves at 2× the rate of text on scroll
+    const heroSection = document.getElementById('hero-section');
+    if (heroSection) {
+      gsap.to('.hero-text-col', {
+        y: -60,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: heroSection,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+        },
+      });
+
+      gsap.to('.hero-portrait-img', {
+        y: -120,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: heroSection,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+        },
+      });
+    }
+
+    // Statement section: ScrollTrigger reveal
+    const statementEl = document.querySelector('#statement [data-gsap]');
+    if (statementEl) {
+      gsap.fromTo(
+        statementEl,
+        { opacity: 0, y: 20 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.9,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: '#statement',
+            start: 'top 85%',
+            toggleActions: 'play none none none',
+          },
+        }
+      );
+    }
+
+    // Domain items: stagger reveal
+    const domainItems = document.querySelectorAll('.domain-item[data-gsap]');
+    if (domainItems.length > 0) {
+      gsap.fromTo(
+        domainItems,
+        { opacity: 0, y: 20 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.7,
+          ease: 'power2.out',
+          stagger: 0.12,
+          scrollTrigger: {
+            trigger: '#domains',
+            start: 'top 85%',
+            toggleActions: 'play none none none',
+          },
+        }
+      );
+    }
+
+    setTimeout(() => ScrollTrigger.refresh(), 500);
+  }, [reducedMotion]);
 
   return (
     <main>
-      {/* HERO SECTION */}
-      <section className="hero-section hero" ref={heroRef} style={{ display: 'flex', alignItems: 'center', minHeight: '100vh', padding: '0 6vw', gap: '4rem', position: 'relative', overflow: 'hidden', maxWidth: '100%' }}>
-        <div className="depth-layer" style={{ position: 'absolute', top: '-20%', left: '-10%', width: '120%', height: '140%', background: 'radial-gradient(circle at 10% 20%, rgba(200, 217, 230, 0.4) 0%, transparent 60%)', filter: 'blur(120px)', zIndex: -1 }}></div>
+      {showIntro && <CinematicIntro onComplete={handleIntroComplete} />}
 
-        <div className="hero-text-container" ref={textRef} style={{ flex: 1.2, zIndex: 10 }}>
-           <div className="hero-text-item">
-             <PretextHeading 
-                text="H. JEEVAN"
-                font="700 64px 'Playfair Display'"
-                width={600}
-                lineHeight={76}
-                letterSpacing={1.2}
-                className="navy-text"
-                style={{ color: 'var(--navy)' }}
-             />
-             <span className="technical" style={{ display: 'block', marginTop: '0.8rem', color: 'var(--teal)', opacity: 0.6 }}>JXVZ01</span>
-           </div>
-           <div className="hero-text-item" style={{ marginTop: '2.5rem' }}>
-             <h1 style={{ fontSize: '2.22rem', color: 'var(--navy)', fontWeight: 400, letterSpacing: '-0.01em', maxWidth: '550px', lineHeight: '1.3' }}>
-               I design and build systems that solve real-world problems.
-             </h1>
-           </div>
-           <p className="hero-text-item" style={{ maxWidth: '440px', fontSize: '1.1rem', marginTop: '1.5rem', color: '#567C8D', lineHeight: '1.6', opacity: 0.9 }}>
-             Engineering student. Builder. Focused on turning ideas into working products.
-           </p>
+      {/* ── HERO ── */}
+      <section className="hero" id="hero-section">
+        {/* ASCII art background */}
+        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 0, pointerEvents: 'none' }}>
+          <pre className="ascii-art" aria-hidden="true">{`  ┌─────────────────────────────────┐
+  │  JXVZ01 :: SYSTEM ACTIVE        │
+  │  ───────────────────────────    │
+  │  > load identity.sh             │
+  │  > scan: builder, engineer      │
+  │  > status: [ BUILDING ]         │
+  │  ───────────────────────────    │
+  │  lat: 12.97  lng: 77.59         │
+  └─────────────────────────────────┘`}</pre>
         </div>
 
-        <div className="hero-image-container" style={{ flex: 1, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', background: 'transparent' }}>
-          <img 
-            ref={imageRef}
-            src="/jeevan_portrait.png" 
-            alt="H. Jeevan" 
-            className="hero-image shadow-soft"
-            style={{ 
-              width: '100%', 
-              height: 'auto', 
-              maxWidth: '480px',
-              objectFit: 'contain',
-              borderRadius: '32px',
-              filter: 'grayscale(0.1)',
-              transition: 'all 0.8s cubic-bezier(0.23, 1, 0.32, 1)',
-              boxShadow: 'var(--shadow-layered)',
-              zIndex: 10,
-              willChange: 'transform'
-            }} 
-            onMouseOver={(e) => {
-              e.currentTarget.style.filter = 'grayscale(0)';
-              e.currentTarget.style.transform = 'scale(1.02)';
-            }}
-            onMouseOut={(e) => {
-              e.currentTarget.style.filter = 'grayscale(0.1)';
-              e.currentTarget.style.transform = 'scale(1)';
+        {/* Left text column */}
+        <div className="hero-text-col" style={{ position: 'relative', zIndex: 2 }}>
+          <h1
+            id="hero-heading"
+            tabIndex={-1}
+            data-gsap="hero"
+            style={{ fontSize: 'var(--text-h1)', lineHeight: 1, marginBottom: '1.5rem' }}
+          >
+            JEEVAN
+          </h1>
+
+          <p className="terminal-tag" data-gsap="hero">
+            12.9716° N, 77.5946° E — BENGALURU
+          </p>
+
+          <span className="label" data-gsap="hero" style={{ display: 'block', marginTop: '0.75rem', marginBottom: '2rem' }}>
+            JXVZ01 // ENG STUDENT // BUILDER
+          </span>
+
+          <p data-gsap="hero" style={{ maxWidth: '480px' }}>
+            Built anonymous reporting for whistleblowers. Mapped the unmapped parts of Mysore.
+          </p>
+        </div>
+
+        {/* Right portrait column */}
+        <div className="hero-portrait" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', position: 'relative', zIndex: 1 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/jeevan_portrait.png"
+            alt="Jeevan H — engineer and builder"
+            className="hero-portrait-img"
+            data-gsap="hero"
+            style={{
+              maxWidth: '38vw',
+              width: '100%',
+              height: 'auto',
+              objectFit: 'cover',
+              filter: 'grayscale(0.4) contrast(1.1)',
+              display: 'block',
             }}
           />
         </div>
       </section>
 
-      {/* WHAT I WORK ON SECTION [Cinematic Reveal] */}
-      <section className="what-i-do reveal-section" style={{ padding: '15rem 6vw', background: 'var(--white)' }}>
-        <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-          <div className="reveal-item" style={{ marginBottom: '5rem' }}>
-            <PretextHeading 
-              text="What I Work On"
-              font="700 32px 'Playfair Display'"
-              width={400}
-              lineHeight={40}
-              className="navy-text"
-              style={{ marginBottom: '0' }}
-            />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '2.5rem', alignItems: 'stretch' }}>
-            {[
-              { title: 'Systems', desc: 'I build structured solutions that solve real-world problems.' },
-              { title: 'Experiments', desc: 'I turn ideas into working prototypes through rapid iteration.' },
-              { title: 'Thinking', desc: 'I focus on clarity, usability, and logical design.' }
-            ].map((item, i) => (
-              <div key={i} className="reveal-item work-on-card">
-                <h4 className="technical" style={{ color: 'var(--teal)', marginBottom: '1.5rem', fontSize: '0.9rem', letterSpacing: '0.15em' }}>{item.title}</h4>
-                <p style={{ fontSize: '1.2rem', color: 'var(--navy)', lineHeight: '1.6', fontWeight: 400 }}>{item.desc}</p>
+      {/* ── MARQUEE ── */}
+      <div className="marquee-track-wrapper">
+        <MarqueeStrip text="ENGINEER · BUILDER · FOUNDER · ENGINEER · BUILDER · FOUNDER" speed={22} />
+      </div>
+
+      {/* ── SELECTED WORK ── */}
+      <section id="selected-work">
+        <p className="label">[ SELECTED WORK ]</p>
+
+        <div className="home-projects-grid">
+          {HOME_PROJECTS.map((project) => (
+            <a href="/work" key={project.slug} className="home-project-card">
+              <div className="home-project-image">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={project.image} alt={project.imageAlt} />
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* PHILOSOPHY SECTION */}
-      <section className="philosophy-section reveal-section" style={{ padding: '15rem 6vw', background: 'rgba(200, 217, 230, 0.25)', display: 'flex', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
-        <div style={{ maxWidth: '1000px', margin: '0 auto' }} className="reveal-item">
-          <h3 style={{ fontSize: '4.5rem', fontWeight: 400, color: 'var(--navy)', lineHeight: '1.2' }}>
-            “I don't compete, I outbuild.”
-          </h3>
-        </div>
-      </section>
-
-      {/* PROJECTS SECTION */}
-      <section id="projects" className="reveal-section" style={{ background: 'var(--white)', padding: '15rem 6vw' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <div className="reveal-item" style={{ marginBottom: '8rem' }}>
-            <PretextHeading 
-              text="SELECTED PROJECTS"
-              font="700 45px 'Playfair Display'"
-              width={600}
-              lineHeight={60}
-              className="navy-text"
-              style={{ marginBottom: '0' }}
-            />
-          </div>
-          
-          <div className="work-grid" style={{ marginTop: '0' }}>
-            {staticProjects.map((p, i) => (
-              <div key={i} className="work-card reveal-item" style={{ padding: '0', border: 'none', background: 'transparent', boxShadow: 'none' }}>
-                <div className="card-image-wrapper" style={{ 
-                  borderRadius: '24px', position: 'relative', aspectRatio: '16/10', overflow: 'hidden', 
-                  backgroundColor: p.color || 'var(--beige)', boxShadow: 'var(--shadow-layered)',
-                  backgroundImage: p.image ? `url(${p.image})` : 'none',
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                  transition: 'transform 0.5s ease',
-                }}>
-                  {!p.image && (
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                      <span className="technical" style={{ opacity: 0.2 }}>PROJECT {i+1}</span>
-                    </div>
-                  )}
-                </div>
-                <div style={{ padding: '2rem 1rem' }}>
-                  <h4 style={{ fontSize: '2rem', color: 'var(--navy)', fontWeight: 700 }}>{p.title}</h4>
-                  <p style={{ color: '#567C8D', marginTop: '1rem', fontSize: '1.1rem', lineHeight: '1.6' }}>{p.desc || 'No description available.'}</p>
-                </div>
+              <div className="home-project-info">
+                <h3>{project.title}</h3>
+                <p>{project.shortDesc}</p>
               </div>
-            ))}
-          </div>
+            </a>
+          ))}
+        </div>
+
+        <a href="/work" className="link-accent">View all work →</a>
+      </section>
+
+      {/* ── STATEMENT ── */}
+      <section id="statement">
+        <h2
+          data-gsap
+          style={{
+            textAlign: 'center',
+            maxWidth: '900px',
+            margin: '0 auto',
+            fontSize: 'var(--text-h2)',
+          }}
+        >
+          Systems that protect people.<br />Products that outlast trends.
+        </h2>
+      </section>
+
+      {/* ── DOMAINS ── */}
+      <section id="domains">
+        <p className="label">[ CURRENTLY EXPLORING ]</p>
+
+        <div className="domains-list">
+          {DOMAINS.map((item) => (
+            <div key={item.label} className="domain-item" data-gsap>
+              <span className="label">{item.label}</span>
+              <span className="domain-text">{item.text}</span>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* CURRENT FOCUS SECTION */}
-      <section id="explore" className="reveal-section" style={{ padding: '15rem 6vw', background: 'var(--sky-blue)', borderRadius: '40px 40px 0 0', textAlign: 'center' }}>
-        <div style={{ maxWidth: '900px', margin: '0 auto' }}>
-          <div className="reveal-item" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <PretextHeading 
-              text="Currently Exploring"
-              font="700 35px 'Playfair Display'"
-              width={500}
-              lineHeight={45}
-              className="navy-text"
-              style={{ marginBottom: '1.2rem' }}
-            />
-            <p style={{ color: 'var(--navy)', fontSize: '1rem', opacity: 0.7, marginBottom: '4rem' }}>
-              Areas I’m actively learning, building, and experimenting in.
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: '1.2rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            {[
-              "AI Systems & Intelligence", "Applied AI Solutions", "System Design & Architecture",
-              "Rapid Prototyping", "Privacy & Secure Systems", "Product Thinking & Design", 
-              "Real-world Problem Solving"
-            ].map((item, i) => (
-              <span key={i} className="reveal-item explore-pill">{item}</span>
-            ))}
-          </div>
-        </div>
+      {/* ── CTA ── */}
+      <section id="cta">
+        <a href="/contact" className="link-accent">Start a conversation →</a>
       </section>
 
-      {/* MINI CTA & FOOTER */}
-      <section style={{ padding: '10rem 6vw', textAlign: 'center', background: 'var(--beige)' }}>
-        <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-          <h3 style={{ fontSize: '2.5rem', color: 'var(--navy)', marginBottom: '4rem' }}>
-            If you're building something meaningful, I’d like to be part of it.
-          </h3>
-          <a href="/contact" className="link-teal" style={{ fontSize: '1.2rem', fontWeight: 700 }}>Get in touch</a>
-        </div>
-        
-        <div style={{ marginTop: '10rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', opacity: 0.5, paddingTop: '4rem', borderTop: '1px solid rgba(47, 65, 86, 0.1)' }}>
-          <span className="technical">H. JEEVAN (JXVZ01) | {new Date().getFullYear()}</span>
-          <span className="technical">BUILT TO LAST</span>
-        </div>
-      </section>
+      {/* ── FOOTER ── */}
+      <footer className="site-footer">
+        <span>JXVZ01 · {new Date().getFullYear()}</span>
+        <span>BUILDER</span>
+      </footer>
+
+      {/* ── SCOPED STYLES ── */}
+      <style>{`
+        .hero {
+          padding-top: 6rem; /* clear fixed navbar */
+        }
+        .home-projects-grid {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 2rem;
+          margin: 3rem 0;
+        }
+        .home-project-card {
+          display: block;
+          color: inherit;
+          position: relative;
+          overflow: hidden;
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          transition: border-color 0.3s;
+        }
+        .home-project-card:hover {
+          border-color: var(--accent);
+        }
+        .home-project-image {
+          width: 100%;
+          aspect-ratio: 16/9;
+          overflow: hidden;
+        }
+        .home-project-image img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          filter: grayscale(0.3);
+          transition: filter 0.4s, transform 0.4s;
+        }
+        .home-project-card:hover .home-project-image img {
+          filter: grayscale(0);
+          transform: scale(1.03);
+        }
+        .home-project-info {
+          padding: 1.5rem;
+        }
+        .domain-item {
+          display: flex;
+          align-items: baseline;
+          gap: 1.5rem;
+          padding: 1rem 0;
+          border-bottom: 1px solid var(--border);
+        }
+        .domain-text {
+          font-family: var(--font-display);
+          font-size: var(--text-h3);
+          font-weight: 300;
+          color: var(--text);
+          letter-spacing: var(--ls-display-lg);
+        }
+        @media (max-width: 767px) {
+          .home-projects-grid { grid-template-columns: 1fr; }
+        }
+      `}</style>
     </main>
   );
 }
